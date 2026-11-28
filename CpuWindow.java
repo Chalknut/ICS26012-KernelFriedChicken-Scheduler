@@ -4,12 +4,11 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-
 public class CpuWindow extends JFrame {
 
-    private static final int MIN_PROCESSES = 2;     
+    private static final int MIN_PROCESSES = 2;    
     private static final int MAX_PROCESSES = 10;
-    private static final int MAX_VALUE = 10000;     
+    private static final int MAX_VALUE = 10000;    
 
     private final CpuScheduler scheduler;
     private final boolean usePriority;
@@ -24,22 +23,22 @@ public class CpuWindow extends JFrame {
     private final GanttPanel ganttPanel = new GanttPanel();
     private final DefaultTableModel resultModel;
     private final JTextArea summaryArea = new JTextArea(5, 40);
-    private final JPanel againPanel = new JPanel();   
+    private final JPanel againPanel = new JPanel();  
 
     public CpuWindow(CpuScheduler scheduler) {
         super(scheduler.getName() + " CPU Scheduling");
         this.scheduler = scheduler;
         this.usePriority = scheduler.usesPriority();
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);   
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);  
 
-       
+        
         String[] inCols = usePriority
                 ? new String[] { "Process ID", "Arrival Time", "Burst Time", "Priority Number" }
                 : new String[] { "Process ID", "Arrival Time", "Burst Time" };
         inputModel = new DefaultTableModel(inCols, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
-                return col > 0;    
+                return true;       
             }
         };
         inputTable = new JTable(inputModel);
@@ -88,7 +87,6 @@ public class CpuWindow extends JFrame {
         summaryArea.setEditable(false);
         summaryArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
 
-        
         JButton yesButton = new JButton("Y");
         JButton noButton = new JButton("N");
         againPanel.add(new JLabel("Input again (Y/N)?"));
@@ -105,19 +103,19 @@ public class CpuWindow extends JFrame {
         bottom.add(summary, BorderLayout.SOUTH);
 
         JPanel middle = new JPanel(new BorderLayout());
-        middle.add(ganttPanel, BorderLayout.NORTH);   
-        middle.add(bottom, BorderLayout.CENTER);    
+        middle.add(ganttPanel, BorderLayout.NORTH);   // fixed height
+        middle.add(bottom, BorderLayout.CENTER);      // takes the rest
 
         add(top, BorderLayout.NORTH);
         add(middle, BorderLayout.CENTER);
 
         //each button
         setButton.addActionListener(e -> setRows());
-        runButton.addActionListener(e -> againPanel.setVisible(runAlgorithm()));  
+        runButton.addActionListener(e -> againPanel.setVisible(runAlgorithm()));   
         sampleButton.addActionListener(e -> loadSample());
         resetButton.addActionListener(e -> resetAll());
-        yesButton.addActionListener(e -> resetAll());     
-        noButton.addActionListener(e -> System.exit(0)); 
+        yesButton.addActionListener(e -> resetAll());    
+        noButton.addActionListener(e -> dispose());  
 
         setRowCount(3);
         setSize(900, 700);
@@ -135,12 +133,12 @@ public class CpuWindow extends JFrame {
     }
 
     private void loadSample() {
-        
         int[][] sample = {     
                 { 0, 8, 3 }, { 1, 4, 1 }, { 2, 2, 4 }, { 3, 1, 2 }, { 20, 3, 1 } };
         countField.setText(String.valueOf(sample.length));
         setRowCount(sample.length);
         for (int i = 0; i < sample.length; i++) {
+            inputModel.setValueAt("P" + (i + 1), i, 0);
             inputModel.setValueAt(sample[i][0], i, 1);
             inputModel.setValueAt(sample[i][1], i, 2);
             if (usePriority) inputModel.setValueAt(sample[i][2], i, 3);
@@ -172,7 +170,7 @@ public class CpuWindow extends JFrame {
     }
 
     //reading the input
-
+    
     private int readCount() {
         String text = countField.getText().trim();
         if (text.isEmpty()) {
@@ -212,11 +210,13 @@ public class CpuWindow extends JFrame {
         return idle;
     }
 
-    //sets the number of table rows and numbers the Process ID column.
+    //sets the number of table rows and numbers the process ID column.
     private void setRowCount(int n) {
         inputModel.setRowCount(n);
         for (int i = 0; i < n; i++) {
-            inputModel.setValueAt("P" + (i + 1), i, 0);
+            if (inputModel.getValueAt(i, 0) == null) {      
+                inputModel.setValueAt("P" + (i + 1), i, 0);
+            }
         }
     }
 
@@ -231,16 +231,34 @@ public class CpuWindow extends JFrame {
         }
         List<CpuProcess> list = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            String pid = "P" + (i + 1);
+            String pid = readName(i, list);
             int arrival = readCell(i, 1, pid + " arrival time", 0);
             int burst = readCell(i, 2, pid + " burst time", 1);
             int priority = usePriority ? readCell(i, 3, pid + " priority number", 0) : 0;
-            list.add(new CpuProcess(i + 1, arrival, burst, priority));
+            list.add(new CpuProcess(i + 1, pid, arrival, burst, priority));
         }
         return list;
     }
 
-    //reads one whole number from the table 
+   
+    private String readName(int row, List<CpuProcess> before) {
+        Object value = inputModel.getValueAt(row, 0);
+        String name = value == null ? "" : value.toString().trim();
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException("Row " + (row + 1) + ": Process ID must not be empty.");
+        }
+        if (name.length() > 12) {
+            throw new IllegalArgumentException("Process ID \"" + name + "\" is too long (12 characters at most).");
+        }
+        for (CpuProcess p : before) {
+            if (p.name.equalsIgnoreCase(name)) {
+                throw new IllegalArgumentException("Process ID \"" + name + "\" is used twice. Each ID must be different.");
+            }
+        }
+        return name;
+    }
+
+    // reads one whole number from the table
     private int readCell(int row, int col, String name, int min) {
         Object value = inputModel.getValueAt(row, col);
         String text = value == null ? "" : value.toString().trim();
@@ -262,7 +280,7 @@ public class CpuWindow extends JFrame {
         return number;
     }
 
-    //to show the result
+    //to show result
 
     private void showResult(CpuResult result) {
         ganttPanel.setData(result);
@@ -270,10 +288,10 @@ public class CpuWindow extends JFrame {
         resultModel.setRowCount(0);
         for (CpuProcess p : result.processes) {
             if (usePriority) {
-                resultModel.addRow(new Object[] { "P" + p.pid, p.arrival, p.burst, p.priority,
+                resultModel.addRow(new Object[] { p.name, p.arrival, p.burst, p.priority,
                         p.completion, p.turnaround(), p.waiting() });
             } else {
-                resultModel.addRow(new Object[] { "P" + p.pid, p.arrival, p.burst,
+                resultModel.addRow(new Object[] { p.name, p.arrival, p.burst,
                         p.completion, p.turnaround(), p.waiting() });
             }
         }
