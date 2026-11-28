@@ -24,7 +24,15 @@ public class CpuResult {
         gantt.add(new int[] { pid, start, end });
     }
 
- 
+
+    public String nameOf(int pid) {
+        if (pid == IDLE) return "Idle";
+        for (CpuProcess p : processes) {
+            if (p.pid == pid) return p.name;
+        }
+        return "P" + pid;
+    }
+    
     public int totalTime() {
         return gantt.get(gantt.size() - 1)[2];
     }
