@@ -18,7 +18,7 @@ public class GanttPanel extends JPanel {
             int column = 0;
 
             for (int[] s : result.gantt) {
-                String name = (s[0] == CpuResult.IDLE) ? "Idle" : "P" + s[0];
+                String name = result.nameOf(s[0]);
                 c.gridx = column;
                 c.weightx = s[2] - s[1];          
 
