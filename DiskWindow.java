@@ -4,7 +4,7 @@ import java.awt.*;
 
 public class DiskWindow extends JFrame {
 
-    private static final int MAX_REQUESTS = 12;     
+    private static final int MAX_REQUESTS = 20;     
 
     private final DiskScheduler scheduler;
     private final boolean isCScan;     
