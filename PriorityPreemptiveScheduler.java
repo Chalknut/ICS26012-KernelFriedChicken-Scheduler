@@ -18,7 +18,7 @@ public class PriorityPreemptiveScheduler implements CpuScheduler {
     public CpuResult schedule(List<CpuProcess> input, int idleTime) {
         List<CpuProcess> procs = new ArrayList<>();
         for (CpuProcess p : input) {
-            procs.add(new CpuProcess(p.pid, p.arrival, p.burst, p.priority));
+            procs.add(new CpuProcess(p.pid, p.name, p.arrival, p.burst, p.priority));
         }
 
         int n = procs.size();
